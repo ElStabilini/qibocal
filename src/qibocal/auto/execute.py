@@ -29,7 +29,7 @@ from .operation import (
     Parameters,
 )
 from .output import Metadata, Output
-from .task import Action, Completed, QubitId, Targets, Task
+from .task import Action, Completed, Targets, Task
 
 
 def check_overlap_in_input_qubits(targets: np.typing.ArrayLike):
@@ -38,43 +38,6 @@ def check_overlap_in_input_qubits(targets: np.typing.ArrayLike):
     targ = np.asarray(targets)
     if np.unique(targ).size != targ.size:
         raise ValueError("One or more target qubits were repeated.")
-
-
-def _non_targets(platform: Platform, targets: Targets) -> list[QubitId]:
-    """Qubits of the platform that are not among the targets.
-
-    Targets may be qubits or tuples of qubits (e.g. pairs).
-    """
-    flat = set()
-    for target in targets:
-        if isinstance(target, list | tuple):
-            flat.update(target)
-        else:
-            flat.add(target)
-    return [qubit for qubit in platform.qubits if qubit not in flat]
-
-
-def _set_inactive_points(
-    platform: Platform, inactive_points: Mapping[QubitId, float] | None
-):
-    """Store the given inactive points in the flux configs of the platform."""
-    if not inactive_points:
-        return
-    invalid = [
-        q
-        for q in inactive_points
-        if q not in platform.qubits or platform.qubits[q].flux is None
-    ]
-    if invalid:
-        raise ValueError(
-            f"Inactive points given for unknown qubits or without flux: {invalid}"
-        )
-    platform.update(
-        {
-            f"configs.{platform.qubits[q].flux}.inactive_point": value
-            for q, value in inactive_points.items()
-        }
-    )
 
 
 def _resolve(protocol: BoundProtocol, kwargs: dict) -> BoundProtocol:
@@ -447,8 +410,7 @@ class Executor:
             defaults = {
                 name: getattr(context["platform"].settings, name)
                 for name in DEFAULT_PARENT_PARAMETERS
-                if hasattr(context["platform"].settings, name)
-                and getattr(parameters, name, None) is None
+                if getattr(parameters, name, None) is None
             }
             if defaults:
                 parameters = copy(parameters)
@@ -456,18 +418,7 @@ class Executor:
                     setattr(parameters, name, value)
                 bound = replace(bound, parameters=parameters)
         start = time.perf_counter()
-        platform = context["platform"]
-        moved = {}
-        if isinstance(platform, Platform):
-            _set_inactive_points(platform, getattr(parameters, "inactive_points", None))
-            if getattr(parameters, "flux_away", False):
-                moved = platform.flux_away(_non_targets(platform, context["targets"]))
-        try:
-            data = _invoke(bound.protocol.acquisition, parameters, **context)
-        finally:
-            # restore the original offsets, so that they never leak in updates
-            if moved:
-                platform.restore_flux(moved)
+        data = _invoke(bound.protocol.acquisition, parameters, **context)
         return Completed(
             bound=bound,
             _data=data,

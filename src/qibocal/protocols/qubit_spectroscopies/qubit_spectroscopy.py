@@ -3,7 +3,6 @@ from typing import cast
 
 import numpy as np
 import numpy.typing as npt
-import plotly.graph_objects as go
 import scipy.constants
 from plotly.subplots import make_subplots
 from qibolab import IqConfig, PulseSequence
@@ -19,6 +18,13 @@ from qibocal.protocols.lo_sweeps import (
     plan_batches,
     plan_drive_sweeps,
     stitch,
+)
+from qibocal.protocols.plotting import (
+    FREQUENCY_GHZ,
+    PHASE_RAD,
+    SIGNAL,
+    data_trace,
+    fit_trace,
 )
 from qibocal.protocols.utils import (
     Range,
@@ -319,27 +325,23 @@ def _plot(data: QubitSpectroscopyData, target: QubitId, fit: QubitSpectroscopyRe
     )
 
     fig.add_trace(
-        go.Scatter(
-            x=frequencies * scipy.constants.nano,  # plotting in GHz
-            y=magnitude(iq),
-            opacity=1,
+        data_trace(
+            frequencies * scipy.constants.nano,  # plotting in GHz
+            magnitude(iq),
+            index=0,
             name="Signal",
-            showlegend=True,
             legendgroup="Signal",
-            mode="markers",
         ),
         row=1,
         col=1,
     )
     fig.add_trace(
-        go.Scatter(
-            x=frequencies * scipy.constants.nano,  # plotting in GHz
-            y=phase(iq),
-            opacity=1,
+        data_trace(
+            frequencies * scipy.constants.nano,  # plotting in GHz
+            phase(iq),
+            index=1,
             name="Phase",
-            showlegend=True,
             legendgroup="Phase",
-            mode="markers",
         ),
         row=1,
         col=2,
@@ -353,11 +355,12 @@ def _plot(data: QubitSpectroscopyData, target: QubitId, fit: QubitSpectroscopyRe
         )
         params = fit.fitted_parameters[target]
         fig.add_trace(
-            go.Scatter(
-                x=freqrange * scipy.constants.nano,  # plotting in GHz
-                y=_lorentzian_with_offset(freqrange, *params),
-                name="Fit",
-                mode="lines",
+            fit_trace(
+                freqrange * scipy.constants.nano,  # plotting in GHz
+                _lorentzian_with_offset(freqrange, *params),
+                index=0,
+                name="Signal fit",
+                legendgroup="Signal",
             ),
             row=1,
             col=1,
@@ -387,10 +390,10 @@ def _plot(data: QubitSpectroscopyData, target: QubitId, fit: QubitSpectroscopyRe
 
     fig.update_layout(
         showlegend=True,
-        yaxis_title="Signal [a.u.]",
-        xaxis_title="Frequency [GHz]",
-        yaxis2_title="Phase [rad]",
-        xaxis2_title="Frequency [GHz]",
+        yaxis_title=SIGNAL,
+        xaxis_title=FREQUENCY_GHZ,
+        yaxis2_title=PHASE_RAD,
+        xaxis2_title=FREQUENCY_GHZ,
     )
 
     return [fig], fitting_report

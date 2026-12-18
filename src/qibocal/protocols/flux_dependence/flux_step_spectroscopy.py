@@ -1,30 +1,3 @@
-"""Spectroscopic characterization of the flux line step response.
-
-Long-time distortions (from ~10 ns up to ~100 us) of the flux line are characterized
-following Sec. III and App. G of Hellings et al., https://arxiv.org/abs/2503.04610.
-
-A flux step is applied and, at a time ``t`` after its edge, a short pi pulse with swept
-frequency probes the qubit. The center of the resulting spectroscopic line is the qubit
-frequency at time ``t``, which is converted to a flux amplitude with the flux-frequency
-relation from ``flux_amplitude_frequency``. The step response obtained this way is fitted
-with a sum of exponentials
-
-    s(t) = alpha_0 + sum_i alpha_i exp(-t / tau_i)
-
-and inverted exactly as a cascade of ``ExponentialFilter`` (one per exponential), which
-are stored in the flux channel configuration.
-
-The method is not limited by the coherence time of the qubit, but its time resolution is
-limited by the duration of the drive pulse.
-
-.. note::
-
-    No bias tee is assumed (``alpha_0 > 0``), otherwise the inverse filter cannot be
-    expressed with the exponential filters of qibolab.:
-
-
-"""
-
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -210,6 +183,9 @@ def _acquisition(
 ) -> FluxStepSpectroscopyData:
     """Acquisition for the flux step spectroscopy.
 
+    Long-time distortions (from ~10 ns up to ~100 us) of the flux line are characterized
+    following Sec. III and App. G of Hellings et al., https://arxiv.org/abs/2503.04610.
+
     The following sequence is played for each qubit, for each time t, sweeping the
     frequency of the drive pulse.
 
@@ -220,6 +196,7 @@ def _acquisition(
     The excited state probability is a spectroscopic line, whose center is the qubit
     frequency t after the step edge.
     """
+
     sampling_rate = platform.sampling_rate
     assert sampling_rate is not None
 
